@@ -89,7 +89,7 @@ export const CometCard = ({
           scale: 1.05,
           transition: { duration: 0.2 },
         }}
-        className="relative rounded-2xl"
+        className="relative rounded-2xl h-full w-full"
       >
         {children}
         <motion.div

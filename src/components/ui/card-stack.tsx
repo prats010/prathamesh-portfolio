@@ -62,6 +62,7 @@ export type CardStackProps<T extends CardStackItem> = {
 
   /** Hooks */
   onChangeIndex?: (index: number, item: T) => void;
+  onActiveCardClick?: (item: T) => void;
 
   /** Custom renderer (optional) */
   renderCard?: (item: T, state: { active: boolean }) => React.ReactNode;
@@ -113,6 +114,7 @@ export function CardStack<T extends CardStackItem>({
   className,
 
   onChangeIndex,
+  onActiveCardClick,
   renderCard,
 }: CardStackProps<T>) {
   const len = items.length;
@@ -187,12 +189,12 @@ export function CardStack<T extends CardStackItem>({
 
   return (
     <div
-      className={cn("w-full mx-auto max-w-[100vw] overflow-hidden", className)}
+      className={cn("w-full mx-auto max-w-[100vw] overflow-x-hidden overflow-y-visible", className)}
     >
       {/* Stage */}
       <div
         className="relative mx-auto"
-        style={{ height: Math.max(380, cardHeight + 80), width: cardWidth }}
+        style={{ height: Math.max(400, cardHeight + 110), width: cardWidth }}
         tabIndex={0}
         onKeyDown={onKeyDown}
         onMouseEnter={() => setHovering(true)}
@@ -263,7 +265,7 @@ export function CardStack<T extends CardStackItem>({
                 <motion.div
                   key={item.id}
                   className={cn(
-                    "absolute bottom-0 rounded-2xl border-4 border-black/10 dark:border-white/10 overflow-hidden shadow-xl",
+                    "absolute bottom-12 rounded-2xl shadow-xl",
                     "will-change-transform select-none",
                     isActive
                       ? "cursor-grab active:cursor-grabbing"
@@ -300,7 +302,13 @@ export function CardStack<T extends CardStackItem>({
                   }}
                   // translateZ via style transform (kept stable w/ motion values above)
                   // We apply translateZ by using a CSS transform in a child wrapper.
-                  onClick={() => setActive(i)}
+                  onClick={() => {
+                    if (isActive && onActiveCardClick) {
+                      onActiveCardClick(item);
+                    } else {
+                      setActive(i);
+                    }
+                  }}
                   {...dragProps}
                 >
                   <div
@@ -359,16 +367,18 @@ export function CardStack<T extends CardStackItem>({
   );
 }
 
-function DefaultFanCard({ item }: { item: CardStackItem; active: boolean }) {
-  return (
-    <div className="relative h-full w-full bg-black/40">
+import { CometCard } from "@/components/ui/comet-card";
+
+function DefaultFanCard({ item, active }: { item: CardStackItem; active: boolean }) {
+  const content = (
+    <>
       {/* image */}
       <div className="absolute inset-0">
         {item.imageSrc ? (
           <img
             src={item.imageSrc}
             alt={item.title}
-            className="h-full w-full object-cover"
+            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110 group-hover:opacity-100 opacity-90"
             draggable={false}
             loading="eager"
           />
@@ -380,24 +390,40 @@ function DefaultFanCard({ item }: { item: CardStackItem; active: boolean }) {
       </div>
 
       {/* subtle gradient overlay at bottom for text readability */}
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent opacity-80" />
 
       {/* content */}
-      <div className="relative z-10 flex h-full flex-col justify-end p-5 md:p-6">
-        <div className="truncate text-xl md:text-3xl font-bold font-display text-white">
+      <div className="relative z-10 flex h-full flex-col justify-end p-5 md:p-6 transition-transform duration-300">
+        <div className="truncate text-xl md:text-3xl font-bold font-display text-white drop-shadow-md">
           {item.title}
         </div>
         {item.description ? (
-          <div className="mt-1 text-xs font-semibold uppercase tracking-widest text-white/60">
+          <div className="mt-1 text-[10px] md:text-xs font-semibold uppercase tracking-widest text-white/70 drop-shadow-md">
             {item.description}
           </div>
         ) : null}
-        {item.quote ? (
-          <div className="mt-2 text-xs md:text-sm italic text-[#EAEAEA] border-l-[2px] border-white/20 pl-3 leading-relaxed">
-            "{item.quote}"
-          </div>
-        ) : null}
       </div>
+      
+      {/* Click hint similar to Projects */}
+      <div className="absolute top-4 right-4 px-3 py-1.5 text-[10px] font-medium uppercase tracking-widest text-white/50 bg-black/60 backdrop-blur-md rounded-full border border-white/20 opacity-0 group-hover:opacity-100 transition-opacity z-20">
+        Click to view
+      </div>
+    </>
+  );
+
+  return (
+    <div className="relative h-full w-full group">
+      {active ? (
+        <CometCard className="h-full w-full" rotateDepth={12} translateDepth={15}>
+          <div className="relative h-full w-full bg-black overflow-hidden rounded-2xl border-4 border-white/10">
+             {content}
+          </div>
+        </CometCard>
+      ) : (
+        <div className="relative h-full w-full bg-black overflow-hidden rounded-2xl border-4 border-white/10">
+          {content}
+        </div>
+      )}
     </div>
   );
 }

@@ -1,6 +1,11 @@
 "use client";
 import React, { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
+import ScrambleText from "@/components/ui/scramble-text";
+import { Playfair_Display, Inter } from "next/font/google";
+
+const serifFont = Playfair_Display({ subsets: ["latin"], weight: ["400", "500"] });
+const sansFont = Inter({ subsets: ["latin"], weight: ["900"] });
 
 export default function HeroSection() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -128,6 +133,49 @@ export default function HeroSection() {
     };
   }, []); // Empty deps — handlers use refs, not state
 
+  // ── Continuous Auto-Hover Simulation ──
+  useEffect(() => {
+    let t = 0;
+    let frameId: number;
+    let lastUserMouseMove = Date.now();
+
+    // Listen to real mouse movements to pause the automation, preventing fights
+    const handleRealMouse = () => {
+      lastUserMouseMove = Date.now();
+    };
+    window.addEventListener("mousemove", handleRealMouse);
+
+    const animateHover = () => {
+      const now = Date.now();
+      // Only run if the user is at the very top, and hasn't used their real mouse in the last 2 seconds
+      if (progressRef.current < 0.1 && now - lastUserMouseMove > 2000) {
+        t += 0.02; // speed of the circle
+        const radiusX = 150; // horizontal sweep radius
+        const radiusY = 100; // vertical sweep radius
+        const cx = window.innerWidth / 2 + Math.cos(t) * radiusX;
+        const cy = window.innerHeight / 2.2 + Math.sin(t * 1.5) * radiusY; // figure-8 / Lissajous curve
+        
+        // Dispatch continuous fake mouse moves at the window level, which most 3D raycasters listen to
+        window.dispatchEvent(new MouseEvent("mousemove", {
+          clientX: cx,
+          clientY: cy,
+          bubbles: true,
+          cancelable: true
+        }));
+      }
+      frameId = requestAnimationFrame(animateHover);
+    };
+
+    frameId = requestAnimationFrame(animateHover);
+
+    return () => {
+      window.removeEventListener("mousemove", handleRealMouse);
+      cancelAnimationFrame(frameId);
+    };
+  }, []);
+
+
+
   // Ensure we safely know if we are on mobile to prevent excessive zoom
   const [isMobile, setIsMobile] = useState(false);
   useEffect(() => {
@@ -171,6 +219,23 @@ export default function HeroSection() {
           }}
           className="relative"
         >
+          {/* ── Cyber Blue Backlit Glow ── */}
+          <div className="absolute inset-0 z-0 flex items-center justify-center pointer-events-none">
+             <div className="w-[100vw] h-[100vh] max-w-[900px] max-h-[900px] bg-[radial-gradient(circle_at_center,rgba(56,189,248,0.1)_0%,rgba(15,23,42,0.4)_30%,transparent_60%)] mix-blend-screen" />
+          </div>
+
+          {/* ── Connecting SVG Lines (HUD Schematics) ── */}
+          <svg className="absolute inset-0 w-full h-full z-[5] pointer-events-none opacity-40 stroke-sky-400/20" fill="none" strokeWidth="1">
+             {/* Left line connecting status card to helmet */}
+             <path d="M 0 85% L 10% 85% L 40% 50%" strokeDasharray="4 4" />
+             {/* Right line connecting tech stack to helmet */}
+             <path d="M 100% 35% L 85% 35% L 60% 50%" strokeDasharray="4 4" />
+             {/* Crosshairs & circular radar overlay */}
+             <circle cx="50%" cy="50%" r="22%" stroke="rgba(56,189,248,0.05)" />
+             <circle cx="50%" cy="50%" r="22.5%" stroke="rgba(56,189,248,0.02)" />
+             <path d="M 48% 50% L 52% 50% M 50% 46% L 50% 54%" stroke="rgba(56,189,248,0.2)" />
+          </svg>
+
           {/* 3D Helmet Embed — ALWAYS full viewport, never resized */}
           <div
             ref={containerRef}
@@ -192,20 +257,31 @@ export default function HeroSection() {
           />
           <div className="absolute bottom-0 left-0 w-full h-[60px] pointer-events-none z-[11] bg-black" />
 
-          {/* ── Welcome Text (top-left) ── */}
+          {/* ── Telemetry HUD (Corners) ── */}
+          <div className="absolute top-6 right-6 md:top-8 md:right-8 text-sky-400/30 font-mono text-[9px] tracking-widest text-right z-30 pointer-events-none">
+             <span className="animate-pulse">SYS.OP.NORMAL</span><br/>
+             LAT: 45.123.89<br/>
+             UPLINK: SECURE
+          </div>
+          <div className="absolute bottom-8 left-6 md:left-8 text-sky-400/30 font-mono text-[9px] tracking-widest z-30 pointer-events-none">
+             MEM: 0x8F2B<br/>
+             NEURAL_NET: <ScrambleText text="v4.2.0" delay={2000} /><br/>
+             <span className="animate-pulse">_SCANNING</span>
+          </div>
+
+          {/* ── Stacked Logo (Top-Left) ── */}
           <motion.div
-            className="absolute top-10 left-6 md:top-8 md:left-12 z-30"
+            className="absolute top-6 left-6 md:top-8 md:left-8 z-30 flex flex-col items-start"
             style={{ opacity: overlayOpacity }}
           >
-            <p className="text-white/40 text-xs font-medium tracking-[0.25em] uppercase mb-1">
-              Welcome
-            </p>
-            <h1 className="text-white text-xl md:text-2xl font-bold leading-tight">
-              Hello, I&apos;m <span className="text-white/90">Prathamesh</span>
-            </h1>
-            <p className="text-white/40 text-xs mt-1">
-              AI/ML Enthusiast &middot; Building intelligent solutions
-            </p>
+            <div className="flex flex-col tracking-tighter leading-[0.8] m-0 p-0 text-white/80">
+              <span className={`${serifFont.className} text-xl md:text-3xl lg:text-4xl font-normal tracking-wider`}>
+                <ScrambleText text="PRATHAMESH" duration={1200} delay={200} />
+              </span>
+              <span className={`${sansFont.className} text-2xl md:text-4xl lg:text-5xl font-black uppercase tracking-tighter -mt-0.5 md:-mt-1.5`}>
+                <ScrambleText text="BHAMARE" duration={1200} delay={400} />
+              </span>
+            </div>
           </motion.div>
 
           {/* ── Status Card (left) ── */}
@@ -213,19 +289,22 @@ export default function HeroSection() {
             className="hidden md:block absolute md:left-12 bottom-28 z-20"
             style={{ opacity: overlayOpacity }}
           >
-            <div className="relative">
+            <div className="relative hover:scale-105 transition-transform duration-500">
               <div className="absolute top-1/2 right-0 w-12 md:w-20 h-px bg-gradient-to-r from-white/20 to-transparent translate-x-full" />
-              <div className="backdrop-blur-xl bg-white/[0.06] border border-white/[0.1] rounded-xl p-4 min-w-[180px]">
-                <h3 className="text-white font-semibold text-sm mb-2">Status</h3>
-                <div className="space-y-1.5">
-                  <p className="text-white/60 text-xs">
-                    Active Projects: <span className="text-white font-medium">3+</span>
+              <div className="backdrop-blur-xl bg-white/[0.04] border border-white/[0.08] rounded-xl p-5 min-w-[190px]">
+                <h3 className={`${serifFont.className} text-white/90 font-normal text-lg tracking-widest mb-4 uppercase`}>Status</h3>
+                <div className="space-y-2 flex flex-col">
+                  <p className="text-white/40 flex justify-between items-center border-b border-white/5 pb-1">
+                    <span className="uppercase tracking-[0.2em] text-[9px]">Active Projects</span> 
+                    <span className={`${sansFont.className} text-white font-black text-sm`}>3+</span>
                   </p>
-                  <p className="text-white/60 text-xs">
-                    Model Accuracy: <span className="text-white font-medium">83.7%</span>
+                  <p className="text-white/40 flex justify-between items-center border-b border-white/5 pb-1">
+                    <span className="uppercase tracking-[0.2em] text-[9px]">Model Acc</span> 
+                    <span className={`${sansFont.className} text-[#c7d92c] font-black text-sm`}>83.7%</span>
                   </p>
-                  <p className="text-white/60 text-xs">
-                    Focus: <span className="text-white font-medium">AI/ML</span>
+                  <p className="text-white/40 flex justify-between items-center">
+                    <span className="uppercase tracking-[0.2em] text-[9px]">Focus</span> 
+                    <span className={`${sansFont.className} text-white font-black text-sm tracking-tight`}>AI/ML</span>
                   </p>
                 </div>
               </div>
@@ -238,15 +317,15 @@ export default function HeroSection() {
             style={{ opacity: overlayOpacity }}
           >
             <div className="relative">
-              <div className="absolute top-3 left-0 w-12 md:w-20 h-px bg-gradient-to-l from-white/20 to-transparent -translate-x-full" />
-              <div className="space-y-0.5">
-                <p className="text-white/30 text-xs font-medium tracking-[0.2em] uppercase mb-2">
+              <div className="absolute top-4 left-0 w-12 md:w-20 h-px bg-gradient-to-l from-white/20 to-transparent -translate-x-full" />
+              <div className="space-y-1">
+                <p className={`${serifFont.className} text-white/40 text-sm tracking-[0.25em] uppercase mb-4`}>
                   Tech Stack
                 </p>
                 {techStack.map((tech, i) => (
                   <motion.p
                     key={tech}
-                    className="text-white font-semibold text-lg md:text-xl"
+                    className={`${sansFont.className} text-white/90 font-black text-xl md:text-3xl tracking-tighter uppercase leading-[0.9]`}
                     initial={{ opacity: 0, x: 15 }}
                     animate={{
                       opacity: overlayOpacity > 0.3 ? 1 : 0,
@@ -254,7 +333,7 @@ export default function HeroSection() {
                     }}
                     transition={{ duration: 0.4, delay: i * 0.1 }}
                   >
-                    {tech}
+                    <ScrambleText text={tech} duration={800} delay={1000 + i * 200} />
                   </motion.p>
                 ))}
               </div>

@@ -2,6 +2,8 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { CometCard } from "@/components/ui/comet-card";
+import { Inter } from "next/font/google";
+const sansFont = Inter({ subsets: ["latin"], weight: ["900"] });
 import { projects, Project } from "@/data/projects";
 import {
   IconBrandGithub,
@@ -229,7 +231,7 @@ export default function Projects() {
           custom={0}
           className="mb-16"
         >
-          <h2 className="text-sm font-medium tracking-[0.2em] uppercase text-white/40 mb-3">
+          <h2 className={`${sansFont.className} text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight uppercase text-white/90 mb-3`}>
             Featured Projects
           </h2>
           <div className="w-12 h-px bg-white/20 mb-4" />

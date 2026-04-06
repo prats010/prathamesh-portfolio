@@ -1,6 +1,8 @@
 "use client";
 import React from "react";
 import { motion } from "framer-motion";
+import { Inter } from "next/font/google";
+const sansFont = Inter({ subsets: ["latin"], weight: ["900"] });
 import {
   IconCertificate,
   IconRocket,
@@ -38,7 +40,7 @@ export default function About() {
           variants={fadeUp}
           custom={0}
         >
-          <h2 className="text-sm font-medium tracking-[0.2em] uppercase text-white/40 mb-3">
+          <h2 className={`${sansFont.className} text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight uppercase text-white/90 mb-3`}>
             About Me
           </h2>
           <div className="w-12 h-px bg-white/20 mb-8" />
