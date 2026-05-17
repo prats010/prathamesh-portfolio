@@ -6,6 +6,7 @@ import { motion, AnimatePresence, useScroll, useMotionValueEvent } from "framer-
 import HeroSection from "@/components/sections/HeroSection";
 import About from "@/components/sections/About";
 import Projects from "@/components/sections/Projects";
+import Certificates from "@/components/sections/Certificates";
 import Skills from "@/components/sections/Skills";
 import IdolsCardStack from "@/components/sections/IdolsCardStack";
 import Contact from "@/components/sections/Contact";
@@ -19,12 +20,14 @@ import {
   IconMail,
   IconBrandGithub,
   IconBrandLinkedin,
+  IconCertificate,
 } from "@tabler/icons-react";
 
 const dockItems = [
   { title: "Home", icon: <IconHome />, href: "#home" },
   { title: "About", icon: <IconUser />, href: "#about" },
   { title: "Projects", icon: <IconBriefcase />, href: "#projects" },
+  { title: "Certs", icon: <IconCertificate />, href: "#certificates" },
   { title: "Skills", icon: <IconCode />, href: "#skills" },
   { title: "Contact", icon: <IconMail />, href: "#contact" },
   {
@@ -64,6 +67,9 @@ export default function Home() {
 
       {/* Projects */}
       <Projects />
+
+      {/* Certificates */}
+      <Certificates />
 
       {/* Skills */}
       <Skills />

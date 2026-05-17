@@ -18,8 +18,11 @@ import {
   IconFileCode,
   IconChecklist,
   IconBulb,
+  IconChevronLeft,
+  IconChevronRight,
 } from "@tabler/icons-react";
 import Image from "next/image";
+import { useRef, useEffect } from "react";
 
 const fadeUp = {
   hidden: { opacity: 0, y: 30 },
@@ -215,120 +218,263 @@ function ProjectModal({
   );
 }
 
+/* ─── Project Card Component ─── */
+function ProjectCardItem({
+  project,
+  onClick,
+}: {
+  project: Project;
+  onClick: () => void;
+}) {
+  return (
+    <div className="w-[320px] md:w-[420px] flex-shrink-0 h-[600px]">
+      <CometCard>
+        <div
+          className="bg-[#0a0a0a] border border-[#1a1a1a] rounded-2xl overflow-hidden h-full flex flex-col cursor-pointer group/card"
+          onClick={onClick}
+        >
+          {/* Image */}
+          <div className="relative h-48 flex-shrink-0 overflow-hidden">
+            <Image
+              src={project.image}
+              alt={project.name}
+              fill
+              className="object-cover opacity-70 group-hover/card:opacity-90 transition-opacity duration-300"
+              sizes="(max-width: 768px) 100vw, 420px"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-transparent to-transparent" />
+
+            {/* Click hint */}
+            <div className="absolute top-3 right-3 px-2.5 py-1 text-[10px] font-medium text-white/40 bg-black/50 backdrop-blur-sm rounded-full border border-white/10 opacity-0 group-hover/card:opacity-100 transition-opacity">
+              Click for details
+            </div>
+          </div>
+
+          {/* Content */}
+          <div className="p-6 flex flex-col flex-1 overflow-hidden">
+            <h3 className="text-xl font-bold text-white mb-1 truncate">
+              {project.name}
+            </h3>
+            <p className="text-sm text-white/40 mb-4 italic truncate">
+              {project.tagline}
+            </p>
+            <p className="text-sm text-white/60 leading-relaxed mb-5 flex-1 line-clamp-4">
+              {project.description}
+            </p>
+
+            {/* Achievement */}
+            <div className="flex items-start gap-2 mb-5 p-3 rounded-lg bg-white/[0.03] border border-white/[0.05] shrink-0">
+              <IconTrophy className="w-4 h-4 text-white/50 mt-0.5 flex-shrink-0" />
+              <p className="text-xs text-white/50 line-clamp-2">{project.achievement}</p>
+            </div>
+
+            {/* Tech Stack */}
+            <div className="flex flex-wrap gap-2 mb-5 shrink-0">
+              {project.technologies.slice(0, 4).map((tech) => (
+                <span
+                  key={tech}
+                  className="px-2.5 py-1 text-[11px] font-medium text-white/60 bg-white/[0.05] border border-white/[0.08] rounded-full"
+                >
+                  {tech}
+                </span>
+              ))}
+              {project.technologies.length > 4 && (
+                <span className="px-2.5 py-1 text-[11px] font-medium text-white/40 bg-white/[0.03] border border-white/[0.06] rounded-full">
+                  +{project.technologies.length - 4} more
+                </span>
+              )}
+            </div>
+
+            {/* GitHub Stats Mini */}
+            <div className="flex items-center gap-4 pt-4 border-t border-[#1a1a1a] text-xs text-white/40 shrink-0">
+              <span className="flex items-center gap-1">
+                <IconCode className="w-3.5 h-3.5" />
+                {project.githubDetails.language}
+              </span>
+              <span className="flex items-center gap-1">
+                <IconStar className="w-3.5 h-3.5" />
+                {project.githubDetails.stars}
+              </span>
+              <span className="flex items-center gap-1">
+                <IconCalendar className="w-3.5 h-3.5" />
+                {project.githubDetails.createdAt}
+              </span>
+            </div>
+          </div>
+        </div>
+      </CometCard>
+    </div>
+  );
+}
+
 /* ─── Projects Section ─── */
 export default function Projects() {
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const [isPaused, setIsPaused] = useState(false);
+
+  useEffect(() => {
+    let animationFrameId: number;
+    let lastTime = performance.now();
+    const speed = 0.05; // pixels per ms
+    
+    let scrollPos = containerRef.current ? containerRef.current.scrollLeft : 0;
+    
+    const scroll = (time: number) => {
+      const delta = time - lastTime;
+      lastTime = time;
+      
+      // Cap delta to prevent huge jumps if tab is in background
+      const safeDelta = Math.min(delta, 50);
+      
+      if (containerRef.current && trackRef.current && !isPaused) {
+        // gap is 24px (gap-6)
+        const trackWidth = trackRef.current.scrollWidth + 24; 
+        
+        // Sync scrollPos with actual scrollLeft in case of manual user scrolling
+        if (Math.abs(scrollPos - containerRef.current.scrollLeft) > 2) {
+          scrollPos = containerRef.current.scrollLeft;
+        }
+        
+        scrollPos += speed * safeDelta;
+        
+        // Loop back smoothly when we've scrolled past the first track
+        if (scrollPos >= trackWidth) {
+          scrollPos -= trackWidth;
+        } else if (scrollPos <= 0) {
+          scrollPos += trackWidth;
+        }
+        
+        containerRef.current.scrollLeft = scrollPos;
+      }
+      animationFrameId = requestAnimationFrame(scroll);
+    };
+    
+    // Start animation
+    animationFrameId = requestAnimationFrame(scroll);
+    
+    return () => cancelAnimationFrame(animationFrameId);
+  }, [isPaused]);
+
+  const handleManualScroll = (direction: "left" | "right") => {
+    setIsPaused(true);
+    if (containerRef.current) {
+      // Approximate width of a card + gap
+      const scrollAmount = direction === "left" ? -444 : 444; 
+      containerRef.current.scrollBy({ left: scrollAmount, behavior: "smooth" });
+    }
+    // Resume auto-scroll after the smooth scroll animation completes
+    setTimeout(() => setIsPaused(false), 800);
+  };
 
   return (
     <section id="projects" className="py-24 md:py-32 px-6">
       <div className="max-w-6xl mx-auto">
         {/* Section Header */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-16 gap-6">
+          <motion.div
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, margin: "-100px" }}
+            variants={fadeUp}
+            custom={0}
+          >
+            <h2 className={`${sansFont.className} text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight uppercase text-white/90 mb-3`}>
+              Featured Projects
+            </h2>
+            <div className="w-12 h-px bg-white/20 mb-4" />
+            <p className="text-white/50 text-lg">
+              Building intelligent solutions that solve real-world problems
+            </p>
+          </motion.div>
+
+          {/* Scroll Controls */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
+            viewport={{ once: true }}
+            className="flex items-center gap-3"
+          >
+            <button
+              onClick={() => handleManualScroll("left")}
+              className="w-10 h-10 flex items-center justify-center rounded-full bg-white/5 border border-white/10 hover:bg-white/10 hover:bg-white/10 transition-colors"
+              aria-label="Scroll left"
+            >
+              <IconChevronLeft className="w-5 h-5 text-white/70" />
+            </button>
+            <button
+              onClick={() => handleManualScroll("right")}
+              className="w-10 h-10 flex items-center justify-center rounded-full bg-white/5 border border-white/10 hover:bg-white/10 transition-colors"
+              aria-label="Scroll right"
+            >
+              <IconChevronRight className="w-5 h-5 text-white/70" />
+            </button>
+          </motion.div>
+        </div>
+
+        {/* Project Cards Infinite Carousel */}
         <motion.div
           initial="hidden"
           whileInView="visible"
-          viewport={{ once: true, margin: "-100px" }}
+          viewport={{ once: true, margin: "-50px" }}
           variants={fadeUp}
-          custom={0}
-          className="mb-16"
+          custom={1}
+          className="relative group -mx-6 px-6 md:mx-0 md:px-0 py-4"
         >
-          <h2 className={`${sansFont.className} text-2xl md:text-3xl lg:text-4xl font-bold tracking-tight uppercase text-white/90 mb-3`}>
-            Featured Projects
-          </h2>
-          <div className="w-12 h-px bg-white/20 mb-4" />
-          <p className="text-white/50 text-lg">
-            Building intelligent solutions that solve real-world problems
-          </p>
-        </motion.div>
-
-        {/* Project Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {projects.map((project, i) => (
-            <motion.div
-              key={project.name}
-              initial="hidden"
-              whileInView="visible"
-              viewport={{ once: true, margin: "-50px" }}
-              variants={fadeUp}
-              custom={i + 1}
-            >
-              <CometCard>
-                <div
-                  className="bg-[#0a0a0a] border border-[#1a1a1a] rounded-2xl overflow-hidden h-full flex flex-col cursor-pointer group"
+          {/* Scrollable Container */}
+          <style dangerouslySetInnerHTML={{ __html: `
+            .no-scrollbar::-webkit-scrollbar { display: none; }
+            .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+          `}} />
+          <div
+            ref={containerRef}
+            className="flex relative gap-6 overflow-x-auto no-scrollbar"
+            onMouseEnter={() => setIsPaused(true)}
+            onMouseLeave={() => setIsPaused(false)}
+            onTouchStart={() => setIsPaused(true)}
+            onTouchEnd={() => setTimeout(() => setIsPaused(false), 1000)}
+          >
+            {/* First Marquee Track */}
+            <div ref={trackRef} className="flex gap-6 flex-shrink-0">
+              {projects.map((project, i) => (
+                <ProjectCardItem
+                  key={`track1-${project.name}-${i}`}
+                  project={project}
                   onClick={() => setSelectedProject(project)}
-                >
-                  {/* Image */}
-                  <div className="relative h-48 overflow-hidden">
-                    <Image
-                      src={project.image}
-                      alt={project.name}
-                      fill
-                      className="object-cover opacity-70 group-hover:opacity-90 transition-opacity duration-300"
-                      sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0a0a0a] via-transparent to-transparent" />
+                />
+              ))}
+            </div>
 
-                    {/* Click hint */}
-                    <div className="absolute top-3 right-3 px-2.5 py-1 text-[10px] font-medium text-white/40 bg-black/50 backdrop-blur-sm rounded-full border border-white/10 opacity-0 group-hover:opacity-100 transition-opacity">
-                      Click for details
-                    </div>
-                  </div>
-
-                  {/* Content */}
-                  <div className="p-6 flex flex-col flex-1">
-                    <h3 className="text-xl font-bold text-white mb-1">
-                      {project.name}
-                    </h3>
-                    <p className="text-sm text-white/40 mb-4 italic">
-                      {project.tagline}
-                    </p>
-                    <p className="text-sm text-white/60 leading-relaxed mb-5 flex-1 line-clamp-4">
-                      {project.description}
-                    </p>
-
-                    {/* Achievement */}
-                    <div className="flex items-start gap-2 mb-5 p-3 rounded-lg bg-white/[0.03] border border-white/[0.05]">
-                      <IconTrophy className="w-4 h-4 text-white/50 mt-0.5 flex-shrink-0" />
-                      <p className="text-xs text-white/50">{project.achievement}</p>
-                    </div>
-
-                    {/* Tech Stack */}
-                    <div className="flex flex-wrap gap-2 mb-5">
-                      {project.technologies.slice(0, 4).map((tech) => (
-                        <span
-                          key={tech}
-                          className="px-2.5 py-1 text-[11px] font-medium text-white/60 bg-white/[0.05] border border-white/[0.08] rounded-full"
-                        >
-                          {tech}
-                        </span>
-                      ))}
-                      {project.technologies.length > 4 && (
-                        <span className="px-2.5 py-1 text-[11px] font-medium text-white/40 bg-white/[0.03] border border-white/[0.06] rounded-full">
-                          +{project.technologies.length - 4} more
-                        </span>
-                      )}
-                    </div>
-
-                    {/* GitHub Stats Mini */}
-                    <div className="flex items-center gap-4 pt-4 border-t border-[#1a1a1a] text-xs text-white/40">
-                      <span className="flex items-center gap-1">
-                        <IconCode className="w-3.5 h-3.5" />
-                        {project.githubDetails.language}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <IconStar className="w-3.5 h-3.5" />
-                        {project.githubDetails.stars}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <IconCalendar className="w-3.5 h-3.5" />
-                        {project.githubDetails.createdAt}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </CometCard>
-            </motion.div>
-          ))}
-        </div>
+            {/* Second Marquee Track (Duplicate for seamless loop) */}
+            <div
+              className="flex gap-6 flex-shrink-0"
+              aria-hidden="true"
+            >
+              {projects.map((project, i) => (
+                <ProjectCardItem
+                  key={`track2-${project.name}-${i}`}
+                  project={project}
+                  onClick={() => setSelectedProject(project)}
+                />
+              ))}
+            </div>
+            
+            {/* Third Marquee Track (Buffer for manual right scrolling) */}
+            <div
+              className="flex gap-6 flex-shrink-0"
+              aria-hidden="true"
+            >
+              {projects.map((project, i) => (
+                <ProjectCardItem
+                  key={`track3-${project.name}-${i}`}
+                  project={project}
+                  onClick={() => setSelectedProject(project)}
+                />
+              ))}
+            </div>
+          </div>
+        </motion.div>
 
         {/* CTA */}
         <motion.div
